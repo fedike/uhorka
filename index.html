@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kyslá uhorka 🥒 – počítame súčet</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Comic Sans MS", "Comic Neue", "Chalkboard SE", "Segoe UI", sans-serif;
+    background: linear-gradient(180deg, #6ec1ff 0%, #a8dcff 55%, #d8f1ff 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    user-select: none;
+  }
+  .cloud {
+    position: fixed;
+    font-size: 56px;
+    opacity: .9;
+    z-index: 0;
+    animation: drift linear infinite;
+    pointer-events: none;
+  }
+  @keyframes drift {
+    from { transform: translateX(-15vw); }
+    to   { transform: translateX(115vw); }
+  }
+  .grass {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    height: 90px;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.06) 0 6px, transparent 6px 18px),
+      linear-gradient(180deg, #8ee06a 0%, #58b83c 60%, #3f9c2e 100%);
+    z-index: 0;
+    pointer-events: none;
+  }
+  header { z-index: 1; text-align: center; margin-top: 14px; }
+  .banner {
+    display: inline-block;
+    background: linear-gradient(180deg, #a05ce6, #7d3fd1);
+    color: #fff;
+    font-size: clamp(22px, 4.5vw, 38px);
+    font-weight: bold;
+    padding: 10px 34px;
+    border-radius: 20px;
+    box-shadow: 0 5px 0 #5c2ba3, 0 8px 14px rgba(0,0,0,.25);
+    text-shadow: 2px 2px 0 rgba(0,0,0,.25);
+  }
+  .bunting { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
+  .bunting span {
+    width: 0; height: 0;
+    border-left: 14px solid transparent;
+    border-right: 14px solid transparent;
+    border-top: 22px solid #ccc;
+  }
+  .bunting span:nth-child(3n+1) { border-top-color: #b06ae0; }
+  .bunting span:nth-child(3n+2) { border-top-color: #6fce62; }
+  .bunting span:nth-child(3n+3) { border-top-color: #5aa7f0; }
+  .hint {
+    z-index: 1;
+    margin-top: 8px;
+    font-size: clamp(14px, 2.4vw, 19px);
+    color: #17456b;
+    background: rgba(255,255,255,.75);
+    padding: 6px 16px;
+    border-radius: 999px;
+  }
+  .scorebar {
+    z-index: 1;
+    margin-top: 10px;
+    display: flex;
+    gap: 22px;
+    font-size: clamp(18px, 3vw, 26px);
+    font-weight: bold;
+    color: #17456b;
+    background: rgba(255,255,255,.85);
+    padding: 8px 24px;
+    border-radius: 999px;
+    box-shadow: 0 3px 8px rgba(0,0,0,.15);
+  }
+  .teams {
+    z-index: 1;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: clamp(8px, 2.5vw, 26px);
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .phone {
+    position: relative;
+    width: clamp(220px, 34vw, 320px);
+    background: linear-gradient(180deg, #eaf7ff 0%, #ffffff 70%);
+    border: 9px solid #999;
+    border-radius: 34px;
+    padding: 12px 12px 16px;
+    box-shadow: 0 10px 22px rgba(0,0,0,.28);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .phone::before {
+    content: "";
+    width: 56px; height: 7px;
+    background: rgba(0,0,0,.18);
+    border-radius: 999px;
+    position: absolute;
+    top: 4px; left: 50%;
+    transform: translateX(-50%);
+  }
+  .phone.left  { border-color: #ff6fa5; }
+  .phone.right { border-color: #4aa3ff; }
+  .monster { font-size: 58px; line-height: 1; margin-top: 6px; }
+  .phone.left  .monster { filter: hue-rotate(290deg) saturate(1.4); }
+  .phone.right .monster { filter: hue-rotate(170deg) saturate(1.3); }
+  .bubble {
+    position: relative;
+    background: #fff;
+    border: 3px solid #333;
+    border-radius: 16px;
+    padding: 4px 14px;
+    font-size: clamp(16px, 2.6vw, 22px);
+    font-weight: bold;
+    min-height: 34px;
+    min-width: 90px;
+    text-align: center;
+  }
+  .bubble::after {
+    content: "";
+    position: absolute;
+    bottom: -12px; left: 50%;
+    transform: translateX(-50%) rotate(45deg);
+    width: 14px; height: 14px;
+    background: #fff;
+    border-right: 3px solid #333;
+    border-bottom: 3px solid #333;
+  }
+  .reel {
+    width: 100%;
+    height: 220px;
+    background: rgba(23, 69, 107, .07);
+    border: 4px dashed rgba(23,69,107,.25);
+    border-radius: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    align-items: center;
+    gap: 2px;
+    overflow: hidden;
+    padding: 6px;
+  }
+  .reel .cell { line-height: 1; }
+  .reel.spinning .cell {
+    font-size: 64px;
+    filter: blur(3px);
+    animation: jitter .12s linear infinite;
+  }
+  @keyframes jitter {
+    0%   { transform: translateY(-6px) scale(1.05); }
+    50%  { transform: translateY(4px) scale(.95); }
+    100% { transform: translateY(-6px) scale(1.05); }
+  }
+  .reel.stopped { animation: pop .45s cubic-bezier(.2, 1.6, .4, 1); }
+  @keyframes pop {
+    0% { transform: scale(.6); }
+    100% { transform: scale(1); }
+  }
+  .teamlabel {
+    font-size: clamp(15px, 2.4vw, 20px);
+    font-weight: bold;
+    padding: 4px 14px;
+    border-radius: 999px;
+    color: #fff;
+  }
+  .phone.left  .teamlabel { background: #ff6fa5; }
+  .phone.right .teamlabel { background: #4aa3ff; }
+  .plus {
+    align-self: center;
+    font-size: clamp(30px, 5vw, 48px);
+    font-weight: bold;
+    color: #17456b;
+    text-shadow: 2px 2px 0 #fff;
+    z-index: 1;
+  }
+  .controls { z-index: 1; margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; padding-bottom: 120px; }
+  #spinBtn {
+    font-family: inherit;
+    font-size: clamp(24px, 4.5vw, 36px);
+    font-weight: bold;
+    color: #fff;
+    background: linear-gradient(180deg, #ffb347, #ff8c1a);
+    border: none;
+    border-radius: 999px;
+    padding: 14px 52px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #cc6a00, 0 10px 16px rgba(0,0,0,.3);
+    text-shadow: 1px 2px 0 rgba(0,0,0,.3);
+    transition: transform .08s;
+  }
+  #spinBtn:active:not(:disabled) { transform: scale(.93); }
+  #spinBtn:disabled { background: #b9c4cc; box-shadow: 0 6px 0 #8d99a1; cursor: not-allowed; }
+  .answer-area {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    background: rgba(255,255,255,.9);
+    border-radius: 22px;
+    padding: 14px 22px;
+    box-shadow: 0 6px 14px rgba(0,0,0,.18);
+  }
+  .answer-area.hidden { display: none; }
+  #eq { font-size: clamp(20px, 3.6vw, 30px); font-weight: bold; color: #17456b; }
+  #answer {
+    font-family: inherit;
+    font-size: clamp(24px, 4vw, 34px);
+    font-weight: bold;
+    width: 110px;
+    text-align: center;
+    padding: 6px;
+    border: 4px solid #4aa3ff;
+    border-radius: 16px;
+    color: #17456b;
+    outline: none;
+  }
+  #checkBtn {
+    font-family: inherit;
+    font-size: clamp(20px, 3.4vw, 28px);
+    font-weight: bold;
+    color: #fff;
+    background: linear-gradient(180deg, #6fce62, #3fae3f);
+    border: none;
+    border-radius: 999px;
+    padding: 10px 30px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #2c8a2c, 0 8px 12px rgba(0,0,0,.25);
+    transition: transform .08s;
+  }
+  #checkBtn:active { transform: scale(.93); }
+  #message {
+    z-index: 1;
+    min-height: 44px;
+    margin-top: 4px;
+    font-size: clamp(20px, 3.6vw, 30px);
+    font-weight: bold;
+    text-align: center;
+    padding: 0 18px;
+    text-shadow: 1px 1px 0 #fff;
+  }
+  #message.good { color: #1d8a1d; }
+  #message.bad  { color: #d13434; }
+  #message.info { color: #17456b; }
+  .shake { animation: shake .4s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-10px); }
+    75% { transform: translateX(10px); }
+  }
+  .confetti {
+    position: fixed;
+    top: -50px;
+    z-index: 10;
+    font-size: 30px;
+    pointer-events: none;
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    to { transform: translateY(115vh) rotate(360deg); }
+  }
+  @media (max-width: 640px) {
+    .reel { height: 190px; }
+    .teams { gap: 10px; }
+  }
+</style>
+</head>
+<body>
+  <div class="cloud" style="top:8%;  animation-duration: 55s;">☁️</div>
+  <div class="cloud" style="top:20%; animation-duration: 75s; animation-delay:-30s; font-size:42px;">☁️</div>
+  <div class="cloud" style="top:4%;  animation-duration: 95s; animation-delay:-60s; font-size:64px;">☁️</div>
+  <div class="grass"></div>
+
+  <header>
+    <div class="banner">🥒 KYSLÁ UHORKA – počítame! 🥒</div>
+    <div class="bunting">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </header>
+
+  <div class="hint">Stlač <b>TOČIŤ</b> → obrázky sa roztočia ako v automate a náhodne sa zastavia → sčítaj obrázky <b>vľavo + vpravo</b> a napíš súčet. 🎁 darček = body navyše, 🥒 kyslá uhorka = vypadávaš!</div>
+
+  <div class="scorebar">
+    <span>⭐ Body: <span id="score">0</span></span>
+    <span>🎮 Kolo: <span id="round">1</span>/<span id="totalRounds">10</span></span>
+  </div>
+
+  <div class="teams">
+    <div class="phone left">
+      <div class="monster">👾</div>
+      <div class="bubble" id="bubbleL">❓</div>
+      <div class="reel" id="reelL"><span class="cell">❓</span></div>
+      <div class="teamlabel">VĽAVO · 🍅</div>
+    </div>
+    <div class="plus">➕</div>
+    <div class="phone right">
+      <div class="monster">👾</div>
+      <div class="bubble" id="bubbleR">❓</div>
+      <div class="reel" id="reelR"><span class="cell">❓</span></div>
+      <div class="teamlabel">VPRAVO · 🌭</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="spinBtn">🔄 TOČIŤ!</button>
+    <div class="answer-area hidden" id="answerArea">
+      <span id="eq"></span>
+      <input id="answer" type="number" inputmode="numeric" min="0" placeholder="?" aria-label="Súčet obrázkov vľavo a vpravo">
+      <button id="checkBtn">✔ Skontroluj</button>
+    </div>
+    <div id="message" class="info" aria-live="polite">Stlač TOČIŤ a začni hrať! 🙂</div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var LEFT_ITEM = "🍅";
+  var RIGHT_ITEM = "🌭";
+  var SPIN_SYMBOLS = ["🍅", "🌭", "🍎", "🍌", "🥕", "⭐", "🎁", "🥒"];
+  var TOTAL_ROUNDS = 10;
+  var PICKLE_CHANCE = 0.12;
+  var GIFT_CHANCE = 0.12;
+
+  var state = {
+    score: 0,
+    round: 1,
+    phase: "idle",
+    left: null,
+    right: null,
+    tries: 0
+  };
+
+  var scoreEl = document.getElementById("score");
+  var roundEl = document.getElementById("round");
+  var totalRoundsEl = document.getElementById("totalRounds");
+  var spinBtn = document.getElementById("spinBtn");
+  var answerArea = document.getElementById("answerArea");
+  var eqEl = document.getElementById("eq");
+  var answerEl = document.getElementById("answer");
+  var checkBtn = document.getElementById("checkBtn");
+  var messageEl = document.getElementById("message");
+  var reelL = document.getElementById("reelL");
+  var reelR = document.getElementById("reelR");
+  var bubbleL = document.getElementById("bubbleL");
+  var bubbleR = document.getElementById("bubbleR");
+
+  totalRoundsEl.textContent = TOTAL_ROUNDS;
+
+  function randInt(n) { return Math.floor(Math.random() * n); }
+
+  function decideSide(item) {
+    var r = Math.random();
+    if (r < PICKLE_CHANCE) return { type: "pickle" };
+    if (r < PICKLE_CHANCE + GIFT_CHANCE) return { type: "gift" };
+    return { type: "items", item: item, count: randInt(11) };
+  }
+
+  function sideValue(res) {
+    return res && res.type === "items" ? res.count : 0;
+  }
+
+  function countType(res, type) {
+    return res && res.type === type ? 1 : 0;
+  }
+
+  var audioCtx = null;
+  function audio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+  function beep(freq, dur, type, delay) {
+    var ctx = audio();
+    if (!ctx) return;
+    var t = ctx.currentTime + (delay || 0);
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = type || "square";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.08, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  }
+  function soundTick() { beep(700 + randInt(300), 0.03, "square"); }
+  function soundStop() { beep(440, 0.12, "triangle"); }
+  function soundWin() {
+    [523, 659, 784, 1047].forEach(function (f, i) { beep(f, 0.18, "triangle", i * 0.12); });
+  }
+  function soundUhorka() {
+    [392, 330, 262, 196].forEach(function (f, i) { beep(f, 0.2, "sawtooth", i * 0.15); });
+  }
+
+  function setMessage(text, cls) {
+    messageEl.textContent = text;
+    messageEl.className = cls || "info";
+  }
+
+  function renderReel(reel, res) {
+    reel.classList.remove("spinning");
+    reel.classList.add("stopped");
+    reel.innerHTML = "";
+    if (res.type === "items") {
+      var size = res.count > 8 ? 26 : res.count > 5 ? 32 : 40;
+      if (res.count === 0) {
+        var zero = document.createElement("span");
+        zero.className = "cell";
+        zero.style.fontSize = "44px";
+        zero.textContent = "0️⃣";
+        reel.appendChild(zero);
+      } else {
+        for (var i = 0; i < res.count; i++) {
+          var c = document.createElement("span");
+          c.className = "cell";
+          c.style.fontSize = size + "px";
+          c.textContent = res.item;
+          reel.appendChild(c);
+        }
+      }
+    } else {
+      var sym = document.createElement("span");
+      sym.className = "cell";
+      sym.style.fontSize = "72px";
+      sym.textContent = res.type === "gift" ? "🎁" : "🥒";
+      reel.appendChild(sym);
+    }
+    setTimeout(function () { reel.classList.remove("stopped"); }, 500);
+  }
+
+  function renderBubble(bubble, res) {
+    if (res.type === "gift") bubble.textContent = "🎁 Darček!";
+    else if (res.type === "pickle") bubble.textContent = "🥒 Uhorka!";
+    else bubble.textContent = res.item + " × " + res.count;
+  }
+
+  function startSpinOn(reel, stopDelay, res, bubble) {
+    reel.classList.add("spinning");
+    reel.classList.remove("stopped");
+    var iv = setInterval(function () {
+      reel.innerHTML = "";
+      var c = document.createElement("span");
+      c.className = "cell";
+      c.textContent = SPIN_SYMBOLS[randInt(SPIN_SYMBOLS.length)];
+      reel.appendChild(c);
+      soundTick();
+    }, 70);
+    setTimeout(function () {
+      clearInterval(iv);
+      soundStop();
+      renderReel(reel, res);
+      renderBubble(bubble, res);
+    }, stopDelay);
+  }
+
+  function spin() {
+    if (state.phase === "spinning" || state.phase === "answering") return;
+    state.phase = "spinning";
+    state.tries = 0;
+    state.left = decideSide(LEFT_ITEM);
+    state.right = decideSide(RIGHT_ITEM);
+    spinBtn.disabled = true;
+    answerArea.classList.add("hidden");
+    answerEl.value = "";
+    setMessage("Točí sa… 🌀", "info");
+    bubbleL.textContent = "❓";
+    bubbleR.textContent = "❓";
+    startSpinOn(reelL, 900 + randInt(500), state.left, bubbleL);
+    startSpinOn(reelR, 1600 + randInt(600), state.right, bubbleR);
+    setTimeout(showAnswer, 2100 + randInt(600));
+  }
+
+  function showAnswer() {
+    if (state.phase !== "spinning") return;
+    state.phase = "answering";
+    var a = sideValue(state.left);
+    var b = sideValue(state.right);
+    var parts = [];
+    parts.push(state.left.type === "items" ? a + " " + LEFT_ITEM : state.left.type === "gift" ? "🎁" : "🥒");
+    parts.push(state.right.type === "items" ? b + " " + RIGHT_ITEM : state.right.type === "gift" ? "🎁" : "🥒");
+    eqEl.textContent = "Súčet: " + parts.join(" + ") + " =";
+    answerArea.classList.remove("hidden");
+    var hasPickle = countType(state.left, "pickle") + countType(state.right, "pickle") > 0;
+    var gifts = countType(state.left, "gift") + countType(state.right, "gift");
+    if (hasPickle) {
+      setMessage("🥒 KYSLÁ UHORKA! Automaticky vypadávaš – 0 bodov.", "bad");
+    } else if (gifts > 0) {
+      setMessage("🎁 Darček! Napíš súčet – za správnu odpoveď dostaneš " + (1 + gifts) + " body!", "info");
+    } else {
+      setMessage("Sčítaj obrázky vľavo + vpravo a napíš súčet! 🙂", "info");
+    }
+    answerEl.focus();
+  }
+
+  function confetti() {
+    var emojis = ["🎉", "⭐", "🎈", "🍬", "🌟"];
+    for (var i = 0; i < 36; i++) {
+      var s = document.createElement("span");
+      s.className = "confetti";
+      s.textContent = emojis[randInt(emojis.length)];
+      s.style.left = randInt(100) + "vw";
+      s.style.animationDuration = 1.4 + Math.random() * 1.4 + "s";
+      s.style.fontSize = 20 + randInt(26) + "px";
+      document.body.appendChild(s);
+      s.addEventListener("animationend", function () { this.remove(); });
+    }
+  }
+
+  function endRound(points, text, cls) {
+    state.phase = "roundEnd";
+    answerArea.classList.add("hidden");
+    state.score += points;
+    scoreEl.textContent = state.score;
+    setMessage(text, cls);
+    if (state.round >= TOTAL_ROUNDS) {
+      state.phase = "gameOver";
+      spinBtn.disabled = false;
+      spinBtn.textContent = "🔁 Hraj znova";
+      var rating = state.score >= TOTAL_ROUNDS * 2.5 ? "🏆 Úžasné! Si hviezda počítania!" :
+                   state.score >= TOTAL_ROUNDS * 1.5 ? "🎉 Výborne! Skvelá práca!" :
+                   state.score >= TOTAL_ROUNDS ? "👍 Dobrá práca!" : "💪 Skús to ešte raz, zvládneš to!";
+      setTimeout(function () {
+        setMessage("🏁 Koniec hry! Získal si ⭐ " + state.score + " bodov. " + rating, "good");
+      }, 2200);
+    } else {
+      state.round += 1;
+      roundEl.textContent = state.round;
+      spinBtn.disabled = false;
+      spinBtn.textContent = "🔄 Ďalšie kolo";
+    }
+  }
+
+  function check() {
+    if (state.phase !== "answering") return;
+    var val = parseInt(answerEl.value, 10);
+    if (isNaN(val)) {
+      setMessage("Napíš najprv číslo 🙂", "bad");
+      answerEl.classList.add("shake");
+      setTimeout(function () { answerEl.classList.remove("shake"); }, 450);
+      return;
+    }
+    var a = sideValue(state.left);
+    var b = sideValue(state.right);
+    var correct = a + b;
+    var hasPickle = countType(state.left, "pickle") + countType(state.right, "pickle") > 0;
+    var gifts = countType(state.left, "gift") + countType(state.right, "gift");
+
+    if (hasPickle) {
+      soundUhorka();
+      endRound(0, "🥒 Kyslá uhorka! " + a + " + " + b + " = " + correct + ", ale uhorka ťa vyraďuje – 0 bodov.", "bad");
+      return;
+    }
+    if (val === correct) {
+      var pts = 1 + gifts;
+      soundWin();
+      confetti();
+      endRound(pts, "🎉 Správne! " + a + " + " + b + " = " + correct + " → +" + pts + (pts > 1 ? " body (darček!)" : " bod") + " ⭐", "good");
+    } else {
+      state.tries += 1;
+      soundStop();
+      answerArea.classList.add("shake");
+      setTimeout(function () { answerArea.classList.remove("shake"); }, 450);
+      if (state.tries >= 3) {
+        setMessage("❌ Správna odpoveď: " + a + " + " + b + " = " + correct, "bad");
+        endRound(0, "❌ " + a + " + " + b + " = " + correct + " – nabudúce to pôjde lepšie! 0 bodov.", "bad");
+      } else {
+        setMessage("❌ Ešte raz – sčítaj pozorne! (pokus " + state.tries + "/3)", "bad");
+      }
+    }
+  }
+
+  function resetGame() {
+    state.score = 0;
+    state.round = 1;
+    state.phase = "idle";
+    state.tries = 0;
+    scoreEl.textContent = "0";
+    roundEl.textContent = "1";
+    spinBtn.textContent = "🔄 TOČIŤ!";
+    answerArea.classList.add("hidden");
+    bubbleL.textContent = "❓";
+    bubbleR.textContent = "❓";
+    reelL.classList.remove("spinning", "stopped");
+    reelR.classList.remove("spinning", "stopped");
+    reelL.innerHTML = '<span class="cell">❓</span>';
+    reelR.innerHTML = '<span class="cell">❓</span>';
+    setMessage("Stlač TOČIŤ a začni hrať! 🙂", "info");
+  }
+
+  spinBtn.addEventListener("click", function () {
+    if (state.phase === "gameOver") { resetGame(); return; }
+    spin();
+  });
+  checkBtn.addEventListener("click", check);
+  answerEl.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") check();
+  });
+
+  window.__game = { state: state, decideSide: decideSide, sideValue: sideValue, countType: countType, spin: spin, check: check, resetGame: resetGame };
+})();
+</script>
+</body>
+</html>
